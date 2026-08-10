@@ -1,0 +1,2005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAIGH AI Image Production Workflow</title>
+<style>
+/* ============================================================
+   PAIGH AI IMAGE PRODUCTION WORKFLOW — standalone presentation
+   Palette locked to the PAIGH brand system.
+   ============================================================ */
+:root{
+  --cream:#F8F6F1;
+  --jet:#484349;
+  --sunny:#F6D06F;
+  --salmon:#FF7866;
+  --apricot:#F4CBB2;
+  --lavender:#C7A8F0;
+  --spring:#B1D3B1;
+  --beige:#E7D6C4;
+
+  --ink:#484349;
+  --ink-soft:rgba(72,67,73,.66);
+  --ink-faint:rgba(72,67,73,.40);
+  --line:rgba(72,67,73,.14);
+  --line-strong:rgba(72,67,73,.26);
+  --panel:#FFFDF8;
+  --panel-2:#F2EEE5;
+
+  --serif:"Quincy CF","Quincy CF Medium",Georgia,"Iowan Old Style","Palatino Linotype",serif;
+  --sans:"Brandon Grotesque","Brandon Text",Avenir,"Avenir Next","Segoe UI",Helvetica,Arial,sans-serif;
+  --mono:"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+
+  --r:14px;
+  --shadow:0 1px 2px rgba(72,67,73,.05),0 8px 24px -12px rgba(72,67,73,.18);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:var(--cream);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+
+/* ---------- hand-drawn sunny wave ---------- */
+.wave{display:block;width:120px;height:10px;overflow:visible}
+.wave path{fill:none;stroke:var(--sunny);stroke-width:5;stroke-linecap:round}
+
+/* ---------- shell ---------- */
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+
+header.bar{
+  flex:0 0 auto;display:flex;align-items:center;gap:14px;
+  padding:12px 22px;border-bottom:1px solid var(--line);
+  background:rgba(248,246,241,.92);backdrop-filter:blur(8px);z-index:40;
+}
+.brand{font-family:var(--serif);font-size:19px;letter-spacing:.02em;white-space:nowrap}
+.brand b{font-weight:700}
+.brand span{color:var(--ink-faint);font-family:var(--sans);font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-left:10px}
+.bar .spacer{flex:1}
+
+.chip{
+  font:inherit;font-size:11px;letter-spacing:.13em;text-transform:uppercase;
+  padding:7px 13px;border-radius:999px;border:1px solid var(--line-strong);
+  background:transparent;color:var(--ink-soft);cursor:pointer;white-space:nowrap;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.chip:hover{background:var(--panel-2);color:var(--ink)}
+.chip[aria-expanded="true"]{background:var(--jet);color:var(--cream);border-color:var(--jet)}
+
+.counter{font-family:var(--mono);font-size:12px;color:var(--ink-faint);white-space:nowrap}
+.counter b{color:var(--ink);font-weight:600}
+
+/* ---------- progress ---------- */
+.progress{flex:0 0 auto;height:3px;background:var(--line);position:relative;z-index:41}
+.progress i{display:block;height:100%;width:0;background:var(--sunny);transition:width .35s cubic-bezier(.4,0,.2,1)}
+
+/* ---------- section index (overlay) ---------- */
+.index{
+  position:fixed;inset:0;z-index:60;display:none;
+  background:rgba(72,67,73,.34);backdrop-filter:blur(3px);
+}
+.index.open{display:block}
+.index-panel{
+  position:absolute;top:0;right:0;height:100%;width:min(430px,92vw);
+  background:var(--panel);border-left:1px solid var(--line-strong);
+  box-shadow:-24px 0 60px -30px rgba(72,67,73,.5);
+  display:flex;flex-direction:column;
+}
+.index-panel h3{font-family:var(--serif);font-size:20px;margin:0;padding:20px 22px 12px}
+.index-list{overflow:auto;padding:0 12px 22px;flex:1}
+.index-list button{
+  display:flex;gap:12px;align-items:baseline;width:100%;text-align:left;
+  border:0;background:transparent;font:inherit;color:var(--ink);
+  padding:9px 12px;border-radius:10px;cursor:pointer;line-height:1.35;
+}
+.index-list button:hover{background:var(--panel-2)}
+.index-list button.on{background:var(--sunny);}
+.index-list .n{font-family:var(--mono);font-size:11px;color:var(--ink-faint);min-width:22px}
+.index-list button.on .n{color:var(--jet)}
+
+/* ---------- slides ---------- */
+main{flex:1;position:relative;overflow:hidden}
+.slide{
+  position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;
+  padding:38px 30px 92px;display:none;
+}
+.slide.active{display:block;animation:in .34s cubic-bezier(.4,0,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.wrap{max-width:1120px;margin:0 auto}
+
+.eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:10px}
+h1{font-family:var(--serif);font-size:clamp(34px,5.4vw,60px);line-height:1.05;margin:0 0 14px;font-weight:600;letter-spacing:-.01em}
+h2{font-family:var(--serif);font-size:clamp(27px,3.6vw,38px);line-height:1.12;margin:0 0 6px;font-weight:600;letter-spacing:-.01em}
+h3{font-family:var(--serif);font-size:20px;margin:0 0 8px;font-weight:600}
+h4{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint);margin:0 0 10px;font-weight:600}
+.lede{font-size:17px;color:var(--ink-soft);max-width:74ch;margin:0 0 26px}
+.section-head{margin-bottom:26px}
+.section-head .wave{margin:14px 0 0}
+
+/* ---------- primitives ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(196px,1fr))}
+
+ul.tight{margin:0;padding-left:0;list-style:none}
+ul.tight li{position:relative;padding-left:17px;margin:5px 0;font-size:14.5px;color:var(--ink-soft)}
+ul.tight li::before{content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--sunny)}
+ul.tight li b,ul.tight li strong{color:var(--ink)}
+
+.tag{display:inline-block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:var(--panel-2);color:var(--ink-soft);margin:0 6px 6px 0}
+.tag.sun{background:var(--sunny);color:var(--jet)}
+.tag.sal{background:var(--salmon);color:#fff}
+.tag.lav{background:var(--lavender);color:var(--jet)}
+.tag.spr{background:var(--spring);color:var(--jet)}
+.tag.apr{background:var(--apricot);color:var(--jet)}
+.tag.bei{background:var(--beige);color:var(--jet)}
+
+.kv{display:grid;grid-template-columns:minmax(96px,auto) 1fr;gap:6px 16px;font-size:14.5px}
+.kv dt{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);padding-top:3px}
+.kv dd{margin:0;color:var(--ink)}
+
+pre.prompt{
+  font-family:var(--mono);font-size:12.5px;line-height:1.62;white-space:pre-wrap;word-break:break-word;
+  background:var(--jet);color:#F4F1EA;padding:18px 20px;border-radius:12px;margin:0;overflow:auto;
+}
+pre.prompt .hl{color:var(--sunny)}
+code.inline{font-family:var(--mono);font-size:12.5px;background:var(--panel-2);padding:2px 6px;border-radius:5px;color:var(--ink)}
+
+.callout{border-left:3px solid var(--sunny);padding:12px 0 12px 16px;margin:16px 0;font-size:15px}
+.callout b{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:4px}
+
+/* ---------- nav footer ---------- */
+.navbar{
+  position:absolute;bottom:0;left:0;right:0;z-index:30;
+  display:flex;align-items:center;gap:12px;padding:14px 26px;
+  background:linear-gradient(to top,var(--cream) 62%,rgba(248,246,241,0));
+  pointer-events:none;
+}
+.navbar>*{pointer-events:auto}
+.nav-btn{
+  display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:12px;
+  letter-spacing:.12em;text-transform:uppercase;padding:11px 20px;border-radius:999px;
+  border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);cursor:pointer;
+  box-shadow:var(--shadow);transition:transform .12s,background .15s;
+}
+.nav-btn:hover:not(:disabled){background:var(--sunny);border-color:var(--sunny)}
+.nav-btn:active:not(:disabled){transform:translateY(1px)}
+.nav-btn:disabled{opacity:.34;cursor:not-allowed}
+.navbar .spacer{flex:1}
+.dots{display:flex;gap:5px;flex-wrap:wrap;max-width:46vw;justify-content:center}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--line-strong);border:0;padding:0;cursor:pointer;transition:transform .15s,background .15s}
+.dot:hover{transform:scale(1.5)}
+.dot.on{background:var(--jet);transform:scale(1.35)}
+.hint{font-size:11px;color:var(--ink-faint);letter-spacing:.06em}
+kbd{font-family:var(--sans);font-size:10.5px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:4px;padding:1px 5px;background:var(--panel)}
+
+/* ---------- title slide ---------- */
+.title-slide{display:flex;align-items:center;min-height:100%}
+.title-mark{font-family:var(--serif);font-size:12px;letter-spacing:.42em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:26px}
+.pipeline-hero{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:30px}
+.pipeline-hero span{font-size:11px;letter-spacing:.16em;text-transform:uppercase;padding:9px 15px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.pipeline-hero span:nth-child(1){background:var(--sunny);border-color:var(--sunny)}
+.pipeline-hero i{color:var(--ink-faint);font-style:normal}
+
+/* ---------- stage explorer ---------- */
+.stage-rail{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.stage-btn{
+  flex:1 1 130px;font:inherit;text-align:left;cursor:pointer;
+  border:1px solid var(--line-strong);background:var(--panel);border-radius:12px;padding:13px 15px;
+  transition:background .16s,border-color .16s,transform .12s;
+}
+.stage-btn:hover{transform:translateY(-2px)}
+.stage-btn .sn{font-family:var(--mono);font-size:10px;color:var(--ink-faint);display:block}
+.stage-btn .st{font-family:var(--serif);font-size:17px;display:block;margin-top:2px}
+.stage-btn.on{background:var(--sunny);border-color:var(--sunny)}
+.stage-btn.on .sn{color:var(--jet)}
+.stage-body{min-height:230px}
+
+/* ---------- failure cards ---------- */
+.fail{cursor:pointer;border-left:3px solid var(--salmon);transition:box-shadow .18s}
+.fail:hover{box-shadow:0 10px 30px -16px rgba(72,67,73,.4)}
+.fail .fh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.fail .fh h3{margin:0}
+.fail .toggle{font-family:var(--mono);font-size:16px;color:var(--ink-faint);line-height:1}
+.fail .detail{display:none;margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.fail.open .detail{display:block}
+.fail .lesson{background:var(--panel-2);border-radius:10px;padding:11px 14px;margin-top:12px;font-size:14px}
+.fail .lesson b{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);display:block;margin-bottom:3px}
+
+/* ---------- compare ---------- */
+.switch{display:inline-flex;background:var(--panel-2);border-radius:999px;padding:4px;gap:4px;margin-bottom:22px}
+.switch button{font:inherit;font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;border:0;background:transparent;color:var(--ink-soft);padding:9px 18px;border-radius:999px;cursor:pointer;transition:background .16s,color .16s}
+.switch button.on{background:var(--jet);color:var(--cream)}
+.flow{display:flex;flex-direction:column;gap:9px}
+.flow .step{display:flex;gap:13px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px 15px}
+.flow .step .i{font-family:var(--mono);font-size:11px;color:var(--ink-faint);padding-top:2px;min-width:20px}
+.flow.bad .step{border-left:3px solid var(--salmon)}
+.flow.good .step{border-left:3px solid var(--spring)}
+.flow .step .t{font-size:14.5px}
+.flow .step .t em{display:block;font-style:normal;font-size:13px;color:var(--ink-soft);margin-top:2px}
+
+/* ---------- reference ownership ---------- */
+.ref{border-top:4px solid var(--line);position:relative}
+.ref.a{border-top-color:var(--lavender)}
+.ref.b{border-top-color:var(--spring)}
+.ref.c{border-top-color:var(--salmon)}
+.ref .letter{font-family:var(--serif);font-size:40px;line-height:1;color:var(--ink-faint);margin-bottom:6px}
+.no-blend{display:grid;gap:8px;margin-top:8px}
+.no-blend div{font-size:14px;padding:10px 14px;border-radius:10px;background:var(--panel-2);color:var(--ink-soft)}
+.no-blend div::before{content:"✕ ";color:var(--salmon);font-weight:700}
+
+/* ---------- prompt architecture ---------- */
+.arch{display:flex;flex-direction:column;gap:6px}
+.arch button{
+  font:inherit;text-align:left;cursor:pointer;border:1px solid var(--line);background:var(--panel);
+  border-radius:11px;padding:12px 16px;display:flex;gap:13px;align-items:center;transition:background .15s
+}
+.arch button:hover{background:var(--panel-2)}
+.arch button.on{background:var(--sunny);border-color:var(--sunny)}
+.arch button .n{font-family:var(--mono);font-size:11px;color:var(--ink-faint);width:18px}
+.arch button.on .n{color:var(--jet)}
+.arch button .l{font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+
+/* ---------- product spec table ---------- */
+.spec{width:100%;border-collapse:collapse;font-size:14px}
+.spec th{text-align:left;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-faint);font-weight:600;padding:0 12px 9px 0;border-bottom:1px solid var(--line)}
+.spec td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.spec td:first-child{font-family:var(--mono);font-size:11.5px;color:var(--ink-faint);white-space:nowrap}
+.spec tr:last-child td{border-bottom:0}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;margin-top:18px}
+.vs .side{background:var(--panel-2);border-radius:12px;padding:16px 18px;text-align:center}
+.vs .side h3{margin-bottom:4px}
+.vs .side p{margin:0;font-size:14px;color:var(--ink-soft)}
+.vs .mid{font-family:var(--serif);font-size:15px;color:var(--ink-faint)}
+
+/* ---------- coordinate demo ---------- */
+.coord{position:relative;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;aspect-ratio:16/10;overflow:hidden;cursor:crosshair}
+.coord .shelf{position:absolute;left:6%;right:6%;height:5px;background:var(--beige);border-radius:3px}
+.coord .rod{position:absolute;left:8%;right:8%;top:62%;height:4px;background:var(--apricot);border-radius:3px}
+.coord .obj{position:absolute;width:26px;height:34px;border-radius:5px;background:var(--lavender);opacity:.9}
+.coord .win{position:absolute;left:2%;top:12%;width:9%;height:52%;background:linear-gradient(180deg,var(--sunny),rgba(246,208,111,.25));border-radius:4px}
+.coord .marker{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border:2px solid var(--salmon);border-radius:50%;pointer-events:none;transition:left .12s,top .12s}
+.coord .marker::after{content:"";position:absolute;inset:8px;background:var(--salmon);border-radius:50%}
+.readout{font-family:var(--mono);font-size:13px;margin-top:12px;color:var(--ink)}
+.readout b{color:var(--salmon)}
+
+/* ---------- camera modes ---------- */
+.cam{cursor:pointer;transition:transform .14s,box-shadow .18s}
+.cam:hover{transform:translateY(-3px);box-shadow:0 14px 34px -20px rgba(72,67,73,.5)}
+.cam.on{outline:2px solid var(--sunny);outline-offset:-2px}
+.cam .lens{font-family:var(--mono);font-size:11px;color:var(--ink-faint);margin-top:6px}
+
+/* ---------- scene graph ---------- */
+.scenes{display:flex;gap:0;overflow-x:auto;padding:6px 2px 14px}
+.scene{
+  flex:0 0 auto;min-width:126px;cursor:pointer;text-align:center;position:relative;
+  padding:14px 12px;border:1px solid var(--line);background:var(--panel);border-radius:12px;margin-right:26px;
+  transition:background .16s,border-color .16s
+}
+.scene:last-child{margin-right:0}
+.scene::after{content:"→";position:absolute;right:-21px;top:50%;transform:translateY(-50%);color:var(--ink-faint);font-size:15px}
+.scene:last-child::after{display:none}
+.scene.on{background:var(--sunny);border-color:var(--sunny)}
+.scene .id{font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+.scene.on .id{color:var(--jet)}
+.scene .nm{font-size:12px;letter-spacing:.09em;text-transform:uppercase;margin-top:4px}
+.inherit{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--ink-soft);margin-top:14px;flex-wrap:wrap}
+.inherit code{font-family:var(--mono);font-size:12px;background:var(--panel-2);padding:3px 8px;border-radius:6px;color:var(--ink)}
+
+/* ---------- version naming ---------- */
+.naming{display:grid;gap:14px}
+.pattern{font-family:var(--mono);font-size:14px;background:var(--jet);color:var(--sunny);padding:11px 15px;border-radius:9px;display:inline-block;margin-bottom:10px}
+.filelist{display:flex;flex-direction:column;gap:5px}
+.filelist span{font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);padding:6px 11px;background:var(--panel-2);border-radius:7px}
+.filelist span.master{background:var(--sunny);color:var(--jet)}
+
+/* ---------- QC checklist ---------- */
+.qc-head{
+  position:sticky;top:0;z-index:5;background:var(--cream);
+  padding:14px 0;margin:-4px 0 16px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap
+}
+.qc-meter{flex:1;min-width:180px;height:8px;background:var(--panel-2);border-radius:999px;overflow:hidden}
+.qc-meter i{display:block;height:100%;width:0;background:var(--sunny);transition:width .3s cubic-bezier(.4,0,.2,1)}
+.qc-count{font-family:var(--mono);font-size:14px;white-space:nowrap}
+.qc-count b{font-size:19px}
+.qc-ready{
+  display:none;align-items:center;gap:8px;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;
+  background:var(--spring);color:var(--jet);padding:9px 15px;border-radius:999px;font-weight:600
+}
+.qc-ready.show{display:inline-flex;animation:pop .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.qc-group h4{display:flex;justify-content:space-between;align-items:center}
+.qc-group h4 em{font-style:normal;font-family:var(--mono);letter-spacing:0;text-transform:none}
+.qc-item{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:14px;transition:background .13s}
+.qc-item:hover{background:var(--panel-2)}
+.qc-item input{margin:3px 0 0;accent-color:var(--sunny);width:15px;height:15px;flex:0 0 auto;cursor:pointer}
+.qc-item.done span{color:var(--ink-faint);text-decoration:line-through}
+.qc-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---------- prompt bank ---------- */
+.bank{display:grid;grid-template-columns:290px 1fr;gap:18px;align-items:start}
+.bank.split{grid-template-columns:1fr 1fr;gap:26px}
+@media(max-width:820px){.bank,.bank.split{grid-template-columns:1fr}}
+.bank-search{width:100%;font:inherit;font-size:14px;padding:11px 15px;border-radius:10px;border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);margin-bottom:10px}
+.bank-search:focus{outline:2px solid var(--sunny);outline-offset:-1px;border-color:var(--sunny)}
+.bank-list{display:flex;flex-direction:column;gap:4px;max-height:56vh;overflow:auto;padding-right:4px}
+.bank-list button{
+  font:inherit;text-align:left;border:1px solid transparent;background:transparent;border-radius:9px;
+  padding:9px 12px;cursor:pointer;display:flex;gap:10px;align-items:baseline;color:var(--ink);transition:background .14s
+}
+.bank-list button:hover{background:var(--panel-2)}
+.bank-list button.on{background:var(--sunny)}
+.bank-list .n{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);min-width:18px}
+.bank-list button.on .n{color:var(--jet)}
+.bank-list .t{font-size:13.5px;line-height:1.3}
+.bank-view h3{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+.bank-view .use{font-size:13.5px;color:var(--ink-soft);margin:0 0 12px}
+.copy{font:inherit;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;border:1px solid var(--line-strong);background:var(--panel);color:var(--ink-soft);padding:6px 12px;border-radius:999px;cursor:pointer}
+.copy:hover{background:var(--sunny);border-color:var(--sunny);color:var(--jet)}
+.empty{font-size:14px;color:var(--ink-faint);padding:10px 12px}
+
+/* ---------- improvements ---------- */
+.imp{counter-reset:imp}
+.imp .row{display:flex;gap:15px;padding:14px 0;border-bottom:1px solid var(--line)}
+.imp .row:last-child{border-bottom:0}
+.imp .num{font-family:var(--serif);font-size:23px;color:var(--sunny);line-height:1.1;min-width:32px}
+.imp .row h3{font-size:16px;font-family:var(--sans);letter-spacing:.05em;text-transform:uppercase;margin-bottom:5px}
+.imp .row p{margin:0;font-size:14.5px;color:var(--ink-soft)}
+.badcase{font-family:var(--mono);font-size:12.5px;background:var(--panel-2);border-left:3px solid var(--salmon);padding:8px 12px;border-radius:0 8px 8px 0;margin:8px 0 0;color:var(--ink-soft)}
+.goodcase{font-family:var(--mono);font-size:12.5px;background:var(--panel-2);border-left:3px solid var(--spring);padding:8px 12px;border-radius:0 8px 8px 0;margin:8px 0 0;color:var(--ink-soft)}
+
+/* ---------- pipeline phases ---------- */
+.phase{border-left:3px solid var(--sunny);padding-left:16px;margin-bottom:20px}
+.phase h3{margin-bottom:2px}
+.phase .ph{font-family:var(--mono);font-size:11px;color:var(--ink-faint);letter-spacing:.1em}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.steps span{font-size:12.5px;background:var(--panel-2);padding:6px 11px;border-radius:8px;color:var(--ink-soft)}
+.steps span b{color:var(--ink);font-family:var(--mono);font-size:11px;margin-right:5px}
+
+/* ---------- rules ---------- */
+.rules{display:grid;gap:10px}
+.rule{display:flex;gap:15px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;transition:transform .14s,background .16s;cursor:default}
+.rule:hover{transform:translateX(4px);background:var(--sunny)}
+.rule .n{font-family:var(--serif);font-size:24px;color:var(--ink-faint);min-width:26px}
+.rule:hover .n{color:var(--jet)}
+.rule .x{font-size:15.5px}
+.shift{display:grid;grid-template-columns:1fr auto 1fr;gap:18px;align-items:center;margin:22px 0}
+@media(max-width:760px){.shift{grid-template-columns:1fr}.shift .arrowbig{transform:rotate(90deg)}}
+.shift .from,.shift .to{border-radius:12px;padding:18px 20px;font-size:14.5px;line-height:1.7}
+.shift .from{background:var(--panel-2);color:var(--ink-soft);border-left:3px solid var(--salmon)}
+.shift .to{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--spring)}
+.shift .arrowbig{font-size:26px;color:var(--ink-faint);text-align:center}
+.principle{
+  background:var(--jet);color:var(--cream);border-radius:var(--r);padding:26px 30px;margin:24px 0;
+}
+.principle small{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--sunny);display:block;margin-bottom:10px}
+.principle p{font-family:var(--serif);font-size:clamp(20px,3vw,29px);line-height:1.25;margin:0}
+
+@media(max-width:640px){
+  .slide{padding:26px 18px 96px}
+  header.bar{padding:10px 14px;gap:9px}
+  .brand span{display:none}
+  .navbar{padding:12px 14px}
+  .dots{display:none}
+  .hint{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="bar">
+    <div class="brand"><b>PAIGH</b> <span>AI Image Production Workflow</span></div>
+    <div class="spacer"></div>
+    <span class="counter"><b id="cur">1</b> / <span id="tot">19</span></span>
+    <button class="chip" id="indexBtn" aria-expanded="false">Sections</button>
+  </header>
+  <div class="progress"><i id="progressBar"></i></div>
+
+  <main id="deck">
+
+  <!-- ============ 1 — TITLE ============ -->
+  <section class="slide active" data-title="Title">
+    <div class="wrap title-slide">
+      <div>
+        <div class="title-mark">PAIGH · Visual Production</div>
+        <h1>PAIGH AI Image<br>Production Workflow</h1>
+        <svg class="wave" viewBox="0 0 120 10"><path d="M2 6 Q 12 -1 22 6 T 42 6 T 62 6 T 82 6 T 102 6 T 118 6"/></svg>
+        <p class="lede" style="margin-top:22px;font-size:19px">From iterative prompting to a controlled visual-production system.</p>
+        <div class="card" style="max-width:660px">
+          <h4>Purpose</h4>
+          <p style="margin:0;font-size:15px;color:var(--ink-soft)">Explain how the current PAIGH workflow works, where consistency problems appear, and how to improve it using locked references, master frames, controlled edits, scene planning, and QC.</p>
+        </div>
+        <div class="pipeline-hero">
+          <span>Master</span><i>→</i><span>Lock</span><i>→</i><span>Compose</span><i>→</i>
+          <span>Edit</span><i>→</i><span>QC</span><i>→</i><span>Promote</span>
+        </div>
+        <p class="hint" style="margin-top:26px">Navigate with <kbd>←</kbd> <kbd>→</kbd> · jump with <kbd>Home</kbd> / <kbd>End</kbd> · open the section list with <kbd>S</kbd></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2 — PROJECT CONTEXT ============ -->
+  <section class="slide" data-title="Project context">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Section 1</div>
+        <h2>Project context</h2>
+        <p class="lede">The PAIGH workflow is built around three core asset classes. Everything produced in the series is a combination of exactly these three, sourced from a wardrobe-based PAIGH image-production project.</p>
+      </div>
+
+      <div class="grid g3" style="margin-bottom:22px">
+        <div class="card ref a"><div class="letter">01</div><h3>Character</h3><p style="margin:0;font-size:14.5px;color:var(--ink-soft)">The recurring realistic woman used across the entire image series.</p></div>
+        <div class="card ref b"><div class="letter">02</div><h3>Environment</h3><p style="margin:0;font-size:14.5px;color:var(--ink-soft)">The warm wardrobe nook, treated as a recurring PAIGH location.</p></div>
+        <div class="card ref c"><div class="letter">03</div><h3>Product</h3><p style="margin:0;font-size:14.5px;color:var(--ink-soft)">The exact PAIGH garments, held, worn, or hanging on the rod.</p></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="card">
+          <h4>The character</h4>
+          <ul class="tight">
+            <li>Same woman across all scenes</li>
+            <li>Olive-tan complexion</li>
+            <li>Warm brown eyes</li>
+            <li>Dark brown wavy hair</li>
+            <li>Hair half-pulled back into a loose soft bun</li>
+            <li>Natural skin texture</li>
+            <li>Visible natural facial detail</li>
+            <li>Realistic, average healthy body type</li>
+            <li>Not a fashion-model body</li>
+            <li>Relaxed, approachable expression</li>
+            <li>No beautification or excessive retouching</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Her recurring base outfit</h4>
+          <ul class="tight">
+            <li>Cream or off-white fitted tank top</li>
+            <li>Sage / eucalyptus-green harem lounge pants</li>
+            <li>Wide smocked high waistband</li>
+            <li>Relaxed tapered leg</li>
+            <li>Gathered elastic ankle cuffs</li>
+            <li>Left-side patch pocket</li>
+            <li>Soft lightweight jersey / modal-like drape</li>
+            <li>Barefoot</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>The main PAIGH environment</h4>
+          <ul class="tight">
+            <li>Warm wardrobe nook</li>
+            <li>Honey-oak built-in shelving</li>
+            <li>Cream walls · wooden floor</li>
+            <li>Large window on camera-left</li>
+            <li>Warm golden natural daylight entering from camera-left</li>
+            <li>Hanging rod with wooden hangers</li>
+            <li>PAIGH garments hanging on the rod</li>
+            <li>Folded textile / blanket on upper shelf</li>
+            <li>Woven rattan baskets</li>
+            <li>Straw sunhat · woven beach tote</li>
+            <li>Ceramic vessel · small decorative dried plants</li>
+            <li>Fragrances / amber bottles on one shelf in some approved environment versions</li>
+            <li>Warm, lived-in, bohemian but realistic atmosphere</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Product examples in the workflow</h4>
+          <div style="margin-bottom:10px">
+            <span class="tag spr">Sage / eucalyptus harem pants</span>
+            <span class="tag sun">Mustard / tan wide-leg palazzo</span>
+            <span class="tag sal">Red floral garments</span>
+            <span class="tag lav">Dark floral garments</span>
+            <span class="tag spr">Green / gold patterned pieces</span>
+            <span class="tag bei">Burgundy / wine garments</span>
+          </div>
+          <div class="callout" style="margin-bottom:0">
+            <b>Non-negotiable</b>
+            All other PAIGH garments must retain exact color, print, silhouette, order, and placement when a scene is locked.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3 — ORIGINAL WORKFLOW ============ -->
+  <section class="slide" data-title="What the original workflow did">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Section 2</div>
+        <h2>What the original workflow did</h2>
+        <p class="lede">The actual progression of the PAIGH project, stage by stage.</p>
+      </div>
+      <div class="grid g2" id="stagesGrid"></div>
+    </div>
+  </section>
+
+  <!-- ============ 4 — WHAT WORKED WELL ============ -->
+  <section class="slide" data-title="What worked well">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Section 3</div>
+        <h2>What worked well</h2>
+        <p class="lede">Seven strengths already present in the workflow. These are the parts to keep and formalize, not replace.</p>
+      </div>
+      <div class="grid g2">
+        <div class="card"><h3>1 · Multiple face references</h3><p style="font-size:14.5px;color:var(--ink-soft);margin:0">Using several face views established a stronger character identity than relying on one photo.</p></div>
+        <div class="card"><h3>2 · Full-body master</h3><p style="font-size:14.5px;color:var(--ink-soft);margin:0 0 8px">Creating a clean full-body master before scene compositing helped define:</p><ul class="tight"><li>Outfit</li><li>Body proportions</li><li>Scale</li><li>Garment construction</li></ul></div>
+        <div class="card"><h3>3 · Exact product references</h3><p style="font-size:14.5px;color:var(--ink-soft);margin:0 0 8px">Product photos were used instead of relying only on verbal descriptions. Especially important for:</p><ul class="tight"><li>Harem vs palazzo silhouette</li><li>Waistband shape</li><li>Ankle cuffs</li><li>Print · fabric</li><li>Pocket position</li></ul></div>
+        <div class="card"><h3>4 · Location reuse</h3><p style="font-size:14.5px;color:var(--ink-soft);margin:0">The wardrobe was treated as a recurring PAIGH location rather than inventing a new background for each scene.</p></div>
+        <div class="card"><h3>5 · Clear light direction</h3><p style="font-size:14.5px;color:var(--ink-soft);margin:0 0 10px">The recurring rule:</p><div class="pattern" style="font-size:13px">warm natural light from camera-left</div><p style="font-size:14.5px;color:var(--ink-soft);margin:8px 0 0">This established visual continuity across every frame.</p></div>
+        <div class="card"><h3>6 · Negative constraints</h3><p style="font-size:14.5px;color:var(--ink-soft);margin:0 0 8px">Prompts explicitly tried to prevent:</p><div><span class="tag">changed identity</span><span class="tag">changed product</span><span class="tag">cropped feet</span><span class="tag">extra fingers</span><span class="tag">plastic skin</span><span class="tag">changed room</span><span class="tag">cartoon rendering</span><span class="tag">3D rendering</span><span class="tag">random text</span><span class="tag">watermark</span></div></div>
+        <div class="card"><h3>7 · Visibility instructions</h3><p style="font-size:14.5px;color:var(--ink-soft);margin:0 0 8px">Some prompts explicitly stated that:</p><ul class="tight"><li>The held garment must not cover the clothing rod</li><li>The full row of garments must remain visible</li><li>The character should stand camera-left</li><li>The held product should be lower and away from the rod</li></ul><div class="callout" style="margin-bottom:0"><b>Why it matters</b>This is a strong compositional practice — it separates product visibility from character position.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5 — FAILURE MODES ============ -->
+  <section class="slide" data-title="Where the workflow breaks">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Section 4</div>
+        <h2>Where the workflow breaks</h2>
+        <p class="lede">Six recurring failure modes. Select any card to open symptoms, cause, and the key lesson.</p>
+      </div>
+      <div class="grid g2" id="failGrid"></div>
+    </div>
+  </section>
+
+  <!-- ============ 6 — CURRENT VS IMPROVED ============ -->
+  <section class="slide" data-title="Current vs improved workflow">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Comparison</div>
+        <h2>Current vs improved workflow</h2>
+        <p class="lede">The same production goal, run two ways. Switch between them.</p>
+      </div>
+      <div class="switch" role="tablist">
+        <button class="on" data-mode="bad">Current loop</button>
+        <button data-mode="good">Improved system</button>
+      </div>
+      <div class="grid g2">
+        <div>
+          <div id="flowHost"></div>
+        </div>
+        <div class="card" id="flowNote"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7 — CORE IMPROVED WORKFLOW ============ -->
+  <section class="slide" data-title="Core improved workflow">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Section 5</div>
+        <h2>Core improved workflow</h2>
+        <p class="lede">The recommended PAIGH production model. Select a stage to expand it.</p>
+      </div>
+      <div class="stage-rail" id="stageRail"></div>
+      <div class="stage-body" id="stageBody"></div>
+    </div>
+  </section>
+
+  <!-- ============ 8 — REFERENCE OWNERSHIP ============ -->
+  <section class="slide" data-title="Reference ownership model">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Section 6</div>
+        <h2>Reference ownership model</h2>
+        <p class="lede">Every reference has one job. Separate responsibilities prevent reference blending.</p>
+      </div>
+      <div class="grid g3">
+        <div class="card ref a">
+          <div class="letter">A</div>
+          <h3>Character</h3>
+          <h4 style="margin-top:12px">Controls only</h4>
+          <ul class="tight"><li>Identity</li><li>Facial features</li><li>Hair</li><li>Skin</li><li>Body proportions</li><li>Base outfit if relevant</li></ul>
+        </div>
+        <div class="card ref b">
+          <div class="letter">B</div>
+          <h3>Environment</h3>
+          <h4 style="margin-top:12px">Controls only</h4>
+          <ul class="tight"><li>Room</li><li>Architecture</li><li>Props</li><li>Garment display</li><li>Window</li><li>Floor</li><li>Lighting</li><li>Spatial composition</li></ul>
+        </div>
+        <div class="card ref c">
+          <div class="letter">C</div>
+          <h3>Product</h3>
+          <h4 style="margin-top:12px">Controls only</h4>
+          <ul class="tight"><li>The exact held or worn garment</li></ul>
+        </div>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <h4>This prevents reference blending</h4>
+        <div class="no-blend">
+          <div>Do not ask the environment reference to determine the face.</div>
+          <div>Do not ask the character reference to determine the room.</div>
+          <div>Do not ask text alone to recreate a garment when an exact product photo exists.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 9 — PROMPT ARCHITECTURE ============ -->
+  <section class="slide" data-title="Standard prompt architecture">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Section 7</div>
+        <h2>Standard prompt architecture</h2>
+        <p class="lede">Every PAIGH production prompt follows the same seven blocks, in this order. Select a block to see it filled in for the worked example: <b>character reaching for first garment</b>.</p>
+      </div>
+      <div class="bank">
+        <div class="arch" id="archRail"></div>
+        <div>
+          <div id="archBody"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 10 — PRODUCT DESCRIPTION STANDARD ============ -->
+  <section class="slide" data-title="Product description standard">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Section 8</div>
+        <h2>Product description standard</h2>
+        <p class="lede">Products are described structurally, always in this fixed order of ten attributes.</p>
+      </div>
+      <div style="margin-bottom:18px">
+        <span class="tag sun">1 product type</span><span class="tag sun">2 waistband</span><span class="tag sun">3 leg shape</span><span class="tag sun">4 ankle / hem</span><span class="tag sun">5 pocket</span><span class="tag sun">6 fabric</span><span class="tag sun">7 color</span><span class="tag sun">8 print</span><span class="tag sun">9 length</span><span class="tag sun">10 drape</span>
+      </div>
+      <div class="grid g2">
+        <div class="card">
+          <h3>Sage harem pants</h3>
+          <table class="spec">
+            <tr><td>Product type</td><td>relaxed harem lounge pants</td></tr>
+            <tr><td>Waistband</td><td>wide shirred smocked high waistband</td></tr>
+            <tr><td>Leg shape</td><td>loose through hip and thigh, then tapered toward ankle</td></tr>
+            <tr><td>Ankle</td><td>elasticated gathered cuffs</td></tr>
+            <tr><td>Pocket</td><td>rectangular patch pocket on left side</td></tr>
+            <tr><td>Fabric</td><td>soft lightweight jersey / modal-like fabric</td></tr>
+            <tr><td>Color</td><td>muted sage / eucalyptus green</td></tr>
+            <tr><td>Print</td><td>solid, no print</td></tr>
+            <tr><td>Length</td><td>full length</td></tr>
+            <tr><td>Drape</td><td>fluid, relaxed, soft folds</td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Mustard palazzo</h3>
+          <table class="spec">
+            <tr><td>Product type</td><td>wide-leg palazzo trousers</td></tr>
+            <tr><td>Waistband</td><td>wide smocked waistband</td></tr>
+            <tr><td>Leg shape</td><td>very wide, flowing legs from hip to hem</td></tr>
+            <tr><td>Ankle</td><td>open hem, no ankle cuff</td></tr>
+            <tr><td>Pocket</td><td>only if shown in reference</td></tr>
+            <tr><td>Fabric</td><td>lightweight fluid fabric</td></tr>
+            <tr><td>Color</td><td>mustard / tan / saffron</td></tr>
+            <tr><td>Print</td><td>solid</td></tr>
+            <tr><td>Length</td><td>long full-length silhouette</td></tr>
+            <tr><td>Drape</td><td>soft vertical folds with strong flow</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <h4>Important rule</h4>
+        <p style="margin:0;font-size:16px">Harem and palazzo are <b>not</b> interchangeable.</p>
+        <div class="vs">
+          <div class="side"><h3>Harem</h3><p>tapered + cuffed</p></div>
+          <div class="mid">is not</div>
+          <div class="side"><h3>Palazzo</h3><p>wide + open hem</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 11 — ENVIRONMENT LOCKING ============ -->
+  <section class="slide" data-title="Environment locking">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Section 9</div>
+        <h2>Environment locking</h2>
+        <p class="lede">Once approved, the PAIGH wardrobe stops being a description and becomes a photographic plate.</p>
+      </div>
+      <div class="grid g2">
+        <div class="card">
+          <h4>Locked details</h4>
+          <ul class="tight">
+            <li>Built-in shelf geometry</li><li>Honey-oak wood</li><li>Wall color</li><li>Window position</li>
+            <li>Sunlight direction</li><li>Floor</li><li>Rug if present</li><li>Shelf items</li>
+            <li>Hanging rod</li><li>Garment row</li><li>Garment spacing</li><li>Garment order</li>
+            <li>Garment prints</li><li>Garment colors</li>
+          </ul>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <h4>When changing one room detail — use a surgical edit</h4>
+            <pre class="prompt">Slide every existing garment tightly toward the right end
+of the rod. Preserve garment order, garment count, prints,
+colors, hangers, room, shelves, props, camera, and lighting.
+Leave the left portion of the rod empty.</pre>
+          </div>
+          <div class="card">
+            <h4 style="color:var(--salmon)">Do not write</h4>
+            <pre class="prompt" style="background:var(--panel-2);color:var(--ink-soft)">Make a similar wardrobe with garments grouped on the right.</pre>
+            <p style="margin:12px 0 0;font-size:14.5px;color:var(--ink-soft)">The second version invites a full redesign.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 12 — COORDINATE EDITING ============ -->
+  <section class="slide" data-title="Coordinate editing">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Section 10</div>
+        <h2>Coordinate editing</h2>
+        <p class="lede">Percentage coordinates turn a vague removal request into a bounded one. Click anywhere in the wardrobe plate below to generate the edit prompt.</p>
+      </div>
+      <div class="bank split">
+        <div>
+          <div class="coord" id="coordBox">
+            <div class="win"></div>
+            <div class="shelf" style="top:16%"></div>
+            <div class="shelf" style="top:34%"></div>
+            <div class="obj" style="left:22%;top:6%;background:var(--beige)"></div>
+            <div class="obj" style="left:34%;top:6%;background:var(--apricot)"></div>
+            <div class="obj" style="left:52%;top:24%;background:var(--spring)"></div>
+            <div class="obj" style="left:64%;top:24%;background:var(--lavender)"></div>
+            <div class="obj" style="left:76%;top:24%;background:var(--salmon)"></div>
+            <div class="rod"></div>
+            <div class="obj" style="left:60%;top:64%;height:26%;background:var(--sunny)"></div>
+            <div class="obj" style="left:68%;top:64%;height:26%;background:var(--salmon)"></div>
+            <div class="obj" style="left:76%;top:64%;height:26%;background:var(--lavender)"></div>
+            <div class="obj" style="left:84%;top:64%;height:26%;background:var(--spring)"></div>
+            <div class="marker" id="coordMarker" style="left:53.9%;top:21.9%"></div>
+          </div>
+          <div class="readout">Target · <b id="coordRead">x: 53.9%, y: 21.9%</b></div>
+          <div class="card" style="margin-top:16px">
+            <h4>Use coordinate edits for</h4>
+            <ul class="tight">
+              <li>Unwanted props</li><li>Leftover hangers</li><li>Small visual artifacts</li>
+              <li>Duplicated objects</li><li>Unwanted shelf details</li>
+            </ul>
+          </div>
+        </div>
+        <div>
+          <h4>Recommended format</h4>
+          <pre class="prompt" id="coordPrompt"></pre>
+          <button class="copy" style="margin-top:12px" data-copy="#coordPrompt">Copy prompt</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 13 — CAMERA MODES ============ -->
+  <section class="slide" data-title="Camera modes">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Section 11</div>
+        <h2>Camera modes</h2>
+        <p class="lede">Four PAIGH camera modes. Select one to read its full specification.</p>
+      </div>
+      <div class="grid g4" id="camGrid" style="margin-bottom:18px"></div>
+      <div id="camBody"></div>
+    </div>
+  </section>
+
+  <!-- ============ 14 — SCENE GRAPH ============ -->
+  <section class="slide" data-title="Scene graph">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Section 12</div>
+        <h2>Scene graph</h2>
+        <p class="lede">PAIGH image sequences are planned as connected scene states, not independent prompts. Select a state.</p>
+      </div>
+      <div class="scenes" id="sceneRail"></div>
+      <div class="grid g2" style="margin-top:6px">
+        <div class="card" id="sceneBody"></div>
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <h4>Key rule</h4>
+            <p style="margin:0;font-size:15px">Each new state should usually inherit from the <b>most recently approved</b> previous state.</p>
+            <div class="inherit" id="inheritLine"></div>
+          </div>
+          <div class="card">
+            <h4 style="color:var(--salmon)">Avoid</h4>
+            <p style="margin:0;font-size:15px;color:var(--ink-soft)">Going back to the original environment and regenerating everything for each new action.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 15 — VERSION CONTROL ============ -->
+  <section class="slide" data-title="Version control">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Section 13</div>
+        <h2>Version control</h2>
+        <p class="lede">A naming standard makes the parent of every image obvious at a glance.</p>
+      </div>
+      <div class="grid g2">
+        <div class="card">
+          <h3>Character files</h3>
+          <div class="pattern">CHAR_[CHARACTER]_[VIEW]_[VERSION]</div>
+          <div class="filelist">
+            <span>CHAR_MARA_FRONT_V01</span>
+            <span>CHAR_MARA_3QLEFT_V01</span>
+            <span class="master">CHAR_MARA_FULLBODY_MASTER</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Environment</h3>
+          <div class="pattern">ENV_[LOCATION]_[STATE]_[VERSION]</div>
+          <div class="filelist">
+            <span class="master">ENV_WARDROBE_BASE_MASTER</span>
+            <span class="master">ENV_WARDROBE_RIGHTGROUP_MASTER</span>
+            <span class="master">ENV_WARDROBE_EMPTYLEFT_MASTER</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Product</h3>
+          <div class="pattern">PROD_[PRODUCT]_[COLOR]_[VIEW]</div>
+          <div class="filelist">
+            <span class="master">PROD_HAREM_SAGE_FRONT_MASTER</span>
+            <span class="master">PROD_PALAZZO_MUSTARD_FRONT_MASTER</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Scenes</h3>
+          <div class="pattern">SC_[NUMBER]_[ACTION]_[CAMERA]_[VERSION]</div>
+          <div class="filelist">
+            <span>SC_01_ESTABLISHING_UGC_V01</span>
+            <span>SC_02_REACH_FIRST_GARMENT_UGC_V02</span>
+            <span>SC_03_HOLD_MUSTARD_PALAZZO_UGC_V03</span>
+            <span>SC_04_REACH_CCTV_V01</span>
+            <span class="master">SC_03_HOLD_MUSTARD_PALAZZO_MASTER &nbsp;← once approved</span>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <h4>Never overwrite a master</h4>
+        <p style="margin:0 0 10px;font-size:15px">Use correction versions instead:</p>
+        <div><span class="tag">_EDIT01</span><span class="tag">_EDIT02</span><span class="tag">_EDIT03</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 16 — QC CHECKLIST ============ -->
+  <section class="slide" data-title="QC checklist">
+    <div class="wrap">
+      <div class="section-head" style="margin-bottom:10px">
+        <div class="eyebrow">Section 14</div>
+        <h2>QC checklist</h2>
+        <p class="lede" style="margin-bottom:0">Run before any frame is promoted to master. Nothing downstream is built from a frame that fails here.</p>
+      </div>
+
+      <div class="qc-head">
+        <span class="qc-count"><b id="qcDone">0</b> / <span id="qcTotal">0</span> checks passed</span>
+        <div class="qc-meter"><i id="qcMeter"></i></div>
+        <span class="qc-ready" id="qcReady">✓ Ready to promote to master</span>
+        <div class="qc-actions">
+          <button class="chip" id="qcAll">Check all</button>
+          <button class="chip" id="qcReset">Reset</button>
+        </div>
+      </div>
+
+      <div class="grid g3" id="qcGrid"></div>
+    </div>
+  </section>
+
+  <!-- ============ 17 — PROMPT BANK ============ -->
+  <section class="slide" data-title="Prompt bank">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Section 15</div>
+        <h2>Prompt bank</h2>
+        <p class="lede">Sixteen reusable PAIGH templates. Search, select, and copy the full prompt text.</p>
+      </div>
+      <div class="bank">
+        <div>
+          <input class="bank-search" id="bankSearch" type="search" placeholder="Search templates…" autocomplete="off">
+          <div class="bank-list" id="bankList"></div>
+        </div>
+        <div class="bank-view" id="bankView"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 18 — IMPROVEMENTS ============ -->
+  <section class="slide" data-title="Ways to make it more reliable">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Section 16</div>
+        <h2>Ways to Make the PAIGH Workflow More Reliable</h2>
+        <p class="lede">Twelve changes to implement, in order of leverage.</p>
+      </div>
+      <div class="card imp" id="impList"></div>
+    </div>
+  </section>
+
+  <!-- ============ 19 — PIPELINE ============ -->
+  <section class="slide" data-title="Recommended project pipeline">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Section 17</div>
+        <h2>Recommended project pipeline</h2>
+        <p class="lede">Six phases, from preproduction to the next scene.</p>
+      </div>
+      <div class="grid g2">
+        <div>
+          <div class="phase">
+            <div class="ph">Phase 1</div><h3>Preproduction</h3>
+            <div class="steps">
+              <span><b>1</b>Character identity references</span><span><b>2</b>Character full-body master</span>
+              <span><b>3</b>Product master pack</span><span><b>4</b>Environment master plate</span>
+              <span><b>5</b>Lighting definition</span><span><b>6</b>Camera mode definitions</span>
+              <span><b>7</b>Scene list</span><span><b>8</b>File naming</span>
+            </div>
+          </div>
+          <div class="phase">
+            <div class="ph">Phase 2</div><h3>Production — for each scene</h3>
+            <div class="steps">
+              <span><b>1</b>Select parent master</span><span><b>2</b>Select character reference</span>
+              <span><b>3</b>Select environment reference</span><span><b>4</b>Select product reference</span>
+              <span><b>5</b>Define one action</span><span><b>6</b>Define locked elements</span>
+              <span><b>7</b>Define composition</span><span><b>8</b>Define camera</span>
+              <span><b>9</b>Define light</span><span><b>10</b>Define negatives</span><span><b>11</b>Generate</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="phase">
+            <div class="ph">Phase 3</div><h3>Review</h3>
+            <div class="steps">
+              <span>identity</span><span>product</span><span>environment</span>
+              <span>composition</span><span>lighting</span><span>anatomy</span>
+            </div>
+          </div>
+          <div class="phase">
+            <div class="ph">Phase 4</div><h3>Correction</h3>
+            <p style="margin:6px 0 0;font-size:14.5px;color:var(--ink-soft)">Use local edit only.</p>
+          </div>
+          <div class="phase">
+            <div class="ph">Phase 5</div><h3>Approval</h3>
+            <p style="margin:6px 0 0;font-size:14.5px;color:var(--ink-soft)">Promote to new MASTER.</p>
+          </div>
+          <div class="phase">
+            <div class="ph">Phase 6</div><h3>Next scene</h3>
+            <p style="margin:6px 0 0;font-size:14.5px;color:var(--ink-soft)">Use new approved master as parent.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 20 — FINAL SUMMARY ============ -->
+  <section class="slide" data-title="Final summary & quick rules">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Section 18</div>
+        <h2>Final summary</h2>
+      </div>
+      <div class="shift">
+        <div class="from">
+          <b style="display:block;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:8px;color:var(--salmon)">Move from</b>
+          Generate → notice problem → regenerate whole scene → notice another problem
+        </div>
+        <div class="arrowbig">→</div>
+        <div class="to">
+          <b style="display:block;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:8px;color:var(--ink-faint)">Move to</b>
+          Reference → lock → generate one state → QC → edit locally → approve → reuse approved state
+        </div>
+      </div>
+
+      <div class="principle">
+        <small>Final operating principle</small>
+        <p>Do not ask the model to redecide things that have already been approved.</p>
+      </div>
+      <p class="lede" style="margin-bottom:28px">The more elements that become locked masters, the more reliable the complete PAIGH visual series becomes.</p>
+
+      <h3 style="font-size:22px;margin-bottom:14px">Seven quick rules</h3>
+      <div class="rules">
+        <div class="rule"><span class="n">1</span><span class="x">One source of truth per asset.</span></div>
+        <div class="rule"><span class="n">2</span><span class="x">One action per scene.</span></div>
+        <div class="rule"><span class="n">3</span><span class="x">One major change per edit.</span></div>
+        <div class="rule"><span class="n">4</span><span class="x">Never casually regenerate an approved environment.</span></div>
+        <div class="rule"><span class="n">5</span><span class="x">Describe garment construction, not only appearance.</span></div>
+        <div class="rule"><span class="n">6</span><span class="x">Do not build downstream scenes from failed frames.</span></div>
+        <div class="rule"><span class="n">7</span><span class="x">Every approved image becomes a reusable master.</span></div>
+      </div>
+      <svg class="wave" style="margin-top:28px" viewBox="0 0 120 10"><path d="M2 6 Q 12 -1 22 6 T 42 6 T 62 6 T 82 6 T 102 6 T 118 6"/></svg>
+    </div>
+  </section>
+
+  </main>
+
+  <nav class="navbar">
+    <button class="nav-btn" id="prevBtn">← Prev</button>
+    <div class="spacer"></div>
+    <div class="dots" id="dots"></div>
+    <div class="spacer"></div>
+    <span class="hint">Arrow keys to navigate</span>
+    <button class="nav-btn" id="nextBtn">Next →</button>
+  </nav>
+</div>
+
+<!-- section index overlay -->
+<div class="index" id="indexOverlay">
+  <div class="index-panel">
+    <h3>Sections</h3>
+    <div class="index-list" id="indexList"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ==========================================================
+   DECK NAVIGATION
+   ========================================================== */
+const slides = Array.from(document.querySelectorAll('.slide'));
+let idx = 0;
+const el = id => document.getElementById(id);
+
+el('tot').textContent = slides.length;
+
+const dotsHost = el('dots');
+slides.forEach((s,i)=>{
+  const d = document.createElement('button');
+  d.className = 'dot'; d.type='button';
+  d.title = (i+1)+'. '+s.dataset.title;
+  d.addEventListener('click',()=>go(i));
+  dotsHost.appendChild(d);
+});
+
+const indexList = el('indexList');
+slides.forEach((s,i)=>{
+  const b = document.createElement('button');
+  b.type='button';
+  b.innerHTML = '<span class="n">'+String(i+1).padStart(2,'0')+'</span><span>'+s.dataset.title+'</span>';
+  b.addEventListener('click',()=>{go(i);closeIndex();});
+  indexList.appendChild(b);
+});
+
+function go(n){
+  idx = Math.max(0, Math.min(slides.length-1, n));
+  slides.forEach((s,i)=>s.classList.toggle('active', i===idx));
+  slides[idx].scrollTop = 0;
+  el('cur').textContent = idx+1;
+  el('progressBar').style.width = ((idx+1)/slides.length*100)+'%';
+  Array.from(dotsHost.children).forEach((d,i)=>d.classList.toggle('on', i===idx));
+  Array.from(indexList.children).forEach((b,i)=>b.classList.toggle('on', i===idx));
+  el('prevBtn').disabled = idx===0;
+  el('nextBtn').disabled = idx===slides.length-1;
+}
+el('prevBtn').addEventListener('click',()=>go(idx-1));
+el('nextBtn').addEventListener('click',()=>go(idx+1));
+
+function openIndex(){el('indexOverlay').classList.add('open');el('indexBtn').setAttribute('aria-expanded','true');}
+function closeIndex(){el('indexOverlay').classList.remove('open');el('indexBtn').setAttribute('aria-expanded','false');}
+el('indexBtn').addEventListener('click',()=>{
+  el('indexOverlay').classList.contains('open') ? closeIndex() : openIndex();
+});
+el('indexOverlay').addEventListener('click',e=>{ if(e.target===el('indexOverlay')) closeIndex(); });
+
+document.addEventListener('keydown', e=>{
+  const t = e.target.tagName;
+  if(t==='INPUT'||t==='TEXTAREA'){ if(e.key==='Escape') e.target.blur(); return; }
+  if(e.key==='ArrowRight'||e.key==='PageDown'){ e.preventDefault(); go(idx+1); }
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){ e.preventDefault(); go(idx-1); }
+  else if(e.key==='Home'){ e.preventDefault(); go(0); }
+  else if(e.key==='End'){ e.preventDefault(); go(slides.length-1); }
+  else if(e.key==='Escape'){ closeIndex(); }
+  else if(e.key==='s'||e.key==='S'){ el('indexOverlay').classList.contains('open')?closeIndex():openIndex(); }
+});
+
+/* ==========================================================
+   SECTION 2 — ORIGINAL WORKFLOW STAGES
+   ========================================================== */
+const STAGES = [
+  {n:1,t:'Create face references',b:'Multiple portrait references were used to establish:',l:['face geometry','skin','age','eye color','hair','asymmetry','expression range']},
+  {n:2,t:'Generate a full-body character master',b:'The full-body master established:',l:['same face','same hairstyle','body proportions','base cream top','sage harem pants','barefoot full-body scale','neutral studio background']},
+  {n:3,t:'Create or select the wardrobe environment',b:'The wardrobe became a reusable scene location. Important environment details were gradually locked:',l:['shelf geometry','window','floor','hanging rod','garment row','shelf items','light direction']},
+  {n:4,t:'Place the character into the wardrobe',b:'The character had to be:',l:['scaled realistically','relit to match warm window light','grounded with a contact shadow','positioned naturally','blended so she did not look pasted into the room']},
+  {n:5,t:'Create alternate camera modes',b:'Examples:',l:['normal eye-level editorial / UGC image','elevated CCTV / security camera view','vertical 9:16 CCTV framing','handheld product-reveal framing']},
+  {n:6,t:'Introduce exact product references',b:'Example: mustard / tan PAIGH palazzo trousers. Required construction:',l:['mustard / tan color','broad smocked waistband','long wide legs','fluid lightweight fabric','true palazzo silhouette','not tapered','realistic folds and drape']},
+  {n:7,t:'Create product interaction frames',b:'Examples:',l:['character holding the mustard palazzo','character showing it toward the camera','character standing beside the clothing rail','character about to take the first garment']},
+  {n:8,t:'Modify the environment',b:'Example: all garments were moved tightly toward the right side of the rod. Required state:',l:['same garments','same order','same colors','same prints','same count','only their horizontal position changed','left side of rod left completely empty']},
+  {n:9,t:'Add the character into the edited environment',b:'The character was placed near the open section of the rod and positioned as if she were about to select the first garment.',l:[]}
+];
+el('stagesGrid').innerHTML = STAGES.map(s=>`
+  <div class="card">
+    <div class="eyebrow">Stage ${s.n}</div>
+    <h3>${s.t}</h3>
+    <p style="font-size:14.5px;color:var(--ink-soft);margin:0 0 ${s.l.length?'8px':'0'}">${s.b}</p>
+    ${s.l.length?'<ul class="tight">'+s.l.map(x=>`<li>${x}</li>`).join('')+'</ul>':''}
+  </div>`).join('');
+
+/* ==========================================================
+   SECTION 4 — FAILURE MODES
+   ========================================================== */
+const FAILS = [
+  {n:1,t:'Identity drift',
+   sym:['face subtly changes','eye shape shifts','hair changes','character looks younger or more polished','body proportions become more model-like','skin becomes smoother'],
+   cause:'Each new generation gives the model another chance to reinterpret the person.',
+   lesson:'Character identity should be treated as a locked asset, not a descriptive preference.'},
+  {n:2,t:'Product drift',
+   sym:['harem pants become generic wide-leg trousers','palazzo becomes narrow','ankle cuffs disappear','waistband changes','colors change','print changes','wrong product gets generated','garment length changes'],
+   cause:'The model is asked to interpret the product again from language.',
+   lesson:'Product reference images must control product construction.'},
+  {n:3,t:'Environment drift',
+   sym:['shelves move','props change','garments are duplicated','garment order changes','garment prints change','baskets appear / disappear','hats move','lighting changes','the rod changes length'],
+   cause:'Whole scenes are regenerated for small changes.',
+   lesson:'Approved environments should become locked background plates.'},
+  {n:4,t:'Edit blast radius',
+   sym:['nearby props change','shelf items change','lighting shifts','garments regenerate'],
+   cause:'A request like “delete this” or “move the garments right” can cause unrelated changes.',
+   lesson:'Local edit prompts should state: “Change only X. Everything else remains unchanged.”'},
+  {n:5,t:'Long prompt competition',
+   sym:['exact identity','exact wardrobe','exact product','exact composition','exact light','exact camera','exact action'],
+   symLabel:'When one prompt contains too many equally important instructions',
+   cause:'The model may prioritize some instructions and weaken others.',
+   lesson:'Prompt hierarchy matters.'},
+  {n:6,t:'No formal master promotion',
+   sym:['an approved image is followed by a new generation based on an older reference','continuity is lost between states'],
+   cause:'There is no formal moment where an approved frame replaces its parent.',
+   lesson:'Every approved frame should be formally renamed and treated as the new master for that state.'}
+];
+el('failGrid').innerHTML = FAILS.map(f=>`
+  <div class="card fail" data-fail="${f.n}">
+    <div class="fh">
+      <div>
+        <div class="eyebrow">Failure ${f.n}</div>
+        <h3>${f.t}</h3>
+      </div>
+      <span class="toggle">+</span>
+    </div>
+    <div class="detail">
+      <h4>${f.symLabel||'Symptoms'}</h4>
+      <ul class="tight">${f.sym.map(s=>`<li>${s}</li>`).join('')}</ul>
+      <h4 style="margin-top:14px">Cause</h4>
+      <p style="margin:0;font-size:14.5px;color:var(--ink-soft)">${f.cause}</p>
+      <div class="lesson"><b>Key lesson</b>${f.lesson}</div>
+    </div>
+  </div>`).join('');
+document.querySelectorAll('.fail').forEach(c=>{
+  c.addEventListener('click',()=>{
+    c.classList.toggle('open');
+    c.querySelector('.toggle').textContent = c.classList.contains('open') ? '–' : '+';
+  });
+});
+
+/* ==========================================================
+   CURRENT VS IMPROVED
+   ========================================================== */
+const FLOWS = {
+  bad:{
+    note:{h:'What the current loop costs',p:'Every regeneration re-opens decisions that were already settled — identity, room, garment order. Problems are discovered after the fact, and the fix is another full generation, which introduces its own drift. There is no point at which anything becomes final.',tags:['identity drift','product drift','environment drift','edit blast radius','prompt competition','no master promotion']},
+    steps:[
+      {t:'Write one long prompt',e:'Identity, room, product, camera, action and light all compete at equal weight.'},
+      {t:'Generate the whole scene',e:'The model reinterprets every element from language again.'},
+      {t:'Notice a problem',e:'Wrong pants silhouette, moved shelf, changed face.'},
+      {t:'Regenerate the whole scene',e:'Fixes the noticed problem, breaks two unnoticed ones.'},
+      {t:'Notice another problem',e:'Garment order changed, contact shadow gone.'},
+      {t:'Regenerate again',e:'The series slowly loses continuity with itself.'}
+    ]
+  },
+  good:{
+    note:{h:'What the improved system buys',p:'Approved decisions stop being decisions. Each generation carries exactly one open question, so a failure is small, local, and cheap to fix. Continuity accumulates instead of eroding.',tags:['locked references','one action per scene','surgical edits','QC gate','master promotion','traceable parents']},
+    steps:[
+      {t:'Build the reference pack',e:'Character, environment and product masters approved before any scene exists.'},
+      {t:'Declare locked elements',e:'Identity, environment and product invariants are stated explicitly.'},
+      {t:'Generate one state',e:'One clear action, inheriting from the most recent approved master.'},
+      {t:'Run QC',e:'Identity, product, environment, composition, lighting, anatomy, camera, text.'},
+      {t:'Edit locally',e:'Once 90% is correct, edit the 10% that is wrong — never re-render.'},
+      {t:'Promote to master',e:'Rename to _MASTER. The next scene inherits from it.'}
+    ]
+  }
+};
+function renderFlow(mode){
+  const f = FLOWS[mode];
+  el('flowHost').innerHTML = '<div class="flow '+mode+'">'+f.steps.map((s,i)=>`
+    <div class="step"><span class="i">${String(i+1).padStart(2,'0')}</span>
+      <span class="t">${s.t}<em>${s.e}</em></span></div>`).join('')+'</div>';
+  el('flowNote').innerHTML = `<h3>${f.note.h}</h3>
+    <p style="font-size:14.5px;color:var(--ink-soft)">${f.note.p}</p>
+    <h4 style="margin-top:14px">${mode==='bad'?'Failure modes in play':'Controls in play'}</h4>
+    <div>${f.note.tags.map(t=>`<span class="tag ${mode==='bad'?'sal':'spr'}">${t}</span>`).join('')}</div>`;
+}
+document.querySelectorAll('.switch button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.switch button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    renderFlow(b.dataset.mode);
+  });
+});
+renderFlow('bad');
+
+/* ==========================================================
+   SECTION 5 — MASTER / LOCK / COMPOSE / EDIT / QC / PROMOTE
+   ========================================================== */
+const PIPE = [
+ {k:'MASTER',lede:'Before generating scenes, create and approve canonical references. Every master should represent a single source of truth.',
+  cols:[
+   {h:'Character master',l:['front face','3/4 face','clean full-body']},
+   {h:'Environment master',l:['empty wardrobe','approved camera angle','approved garment row','approved props','approved lighting']},
+   {h:'Product masters',l:['one clear master image per important garment']}
+  ],
+  tagsH:'Product master examples',
+  tags:['sage harem','mustard palazzo','burgundy harem','red floral palazzo','turquoise dress','gold ornamental garment']},
+
+ {k:'LOCK',lede:'Before each generation, define what must remain invariant.',
+  cols:[
+   {h:'Identity lock',l:['face','age','skin','eyes','hair','body proportions']},
+   {h:'Environment lock',l:['shelves','rod','floor','window','props','garment order','lighting']},
+   {h:'Product lock',l:['type','waistband','silhouette','hem','cuffs','pocket','fabric','color','print','length']}
+  ]},
+
+ {k:'COMPOSE',lede:'Only after references are locked should a new action be generated. Each scene should have ONE clear action.',
+  cols:[
+   {h:'Example actions',l:['character standing beside rod','character reaching toward first garment','character holding mustard palazzo','character glancing at product']},
+   {h:'Example camera treatments',l:['CCTV angle','UGC reveal']}
+  ]},
+
+ {k:'EDIT',lede:'Once a scene is close to correct, do not regenerate from scratch. Use surgical edits.',
+  cols:[
+   {h:'Surgical edit examples',l:['delete one object','move all garments right','remove one leftover hanger','clear the left side of the rod','change only a product','remove the character','change aspect ratio','adjust one shelf area']}
+  ],
+  prompt:'Change only the requested element. Keep all other composition,\nobjects, garment order, colors, lighting, camera, identity, and\nproportions unchanged.',
+  promptH:'Recommended language'},
+
+ {k:'QC',lede:'Every generated frame must be checked before it becomes a new master.',
+  cols:[
+   {h:'QC categories',l:['identity','product','environment','composition','lighting','anatomy','camera','text / timestamp']}
+  ]},
+
+ {k:'PROMOTE',lede:'If the frame passes QC, rename it as a MASTER.',
+  cols:[
+   {h:'Rule',l:['Future scenes should use the newest approved master, not an earlier draft.']}
+  ],
+  prompt:'SC_03_HOLD_MUSTARD_PALAZZO_V03   →   SC_03_HOLD_MUSTARD_PALAZZO_MASTER',
+  promptH:'Promotion'}
+];
+el('stageRail').innerHTML = PIPE.map((p,i)=>`
+  <button class="stage-btn${i===0?' on':''}" data-stage="${i}">
+    <span class="sn">${String(i+1).padStart(2,'0')}</span><span class="st">${p.k}</span>
+  </button>`).join('');
+function renderStage(i){
+  const p = PIPE[i];
+  el('stageBody').innerHTML = `
+    <p class="lede" style="margin-bottom:18px">${p.lede}</p>
+    <div class="grid g3">${p.cols.map(c=>`
+      <div class="card"><h4>${c.h}</h4><ul class="tight">${c.l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>
+    ${p.tags?`<div class="card" style="margin-top:16px"><h4>${p.tagsH}</h4><div>${p.tags.map(t=>`<span class="tag sun">${t}</span>`).join('')}</div></div>`:''}
+    ${p.prompt?`<div class="card" style="margin-top:16px"><h4>${p.promptH}</h4><pre class="prompt">${p.prompt}</pre></div>`:''}`;
+  document.querySelectorAll('.stage-btn').forEach((b,j)=>b.classList.toggle('on', j===i));
+}
+document.querySelectorAll('.stage-btn').forEach(b=>b.addEventListener('click',()=>renderStage(+b.dataset.stage)));
+renderStage(0);
+
+/* ==========================================================
+   SECTION 7 — PROMPT ARCHITECTURE (worked example)
+   ========================================================== */
+const ARCH = [
+ {k:'Locked elements',body:`Use the exact same PAIGH character from the approved character master.
+
+Preserve:
+- same face
+- same age
+- same warm brown eyes
+- same olive-tan complexion
+- same natural skin texture
+- same dark wavy hair
+- same half-up loose bun
+- same body proportions
+- same cream tank top
+- same sage harem pants
+- same bare feet
+
+Keep the approved wardrobe master unchanged.
+
+Preserve:
+- honey-oak shelves
+- cream walls
+- wooden floor
+- window on camera-left
+- folded textile on top shelf
+- woven baskets
+- ceramic objects
+- shelf accessories
+- hanging rod
+- exact garment count
+- exact garment colors
+- exact garment prints
+- exact garment order
+- grouped-right garment position
+- empty left side of rod`},
+ {k:'Allowed change',body:`Add the character to the empty left section of the wardrobe area.
+
+ACTION:
+
+She is naturally reaching toward the first garment in the grouped clothing row.
+
+Her hand is just about to touch or grasp the hanger.
+
+The garment is still hanging.
+
+She has not removed it yet.
+
+The moment should feel candid and mid-action.`},
+ {k:'Composition',body:`Place her toward camera-left.
+
+Keep her full body visible.
+
+Do not crop her feet.
+
+Keep the garment row visible.
+
+Do not allow her body to block the key garments.`},
+ {k:'Camera',body:`Eye-level natural UGC-style framing.
+
+Slight three-quarter angle.
+
+Natural perspective.`},
+ {k:'Lighting',body:`Relight her using the wardrobe's existing warm golden daylight from camera-left.
+
+Add:
+- warm highlights on her left side
+- soft shadow on her right side
+- natural floor contact shadow
+- consistent color temperature
+- consistent image grain`},
+ {k:'Visibility requirements',body:`Keep the garment row visible at all times.
+
+The character must not block the key garments.
+
+Her full body stays in frame, feet uncropped.
+
+The grouped-right garment position and the empty left side of the rod must both remain readable.`},
+ {k:'Negative constraints',body:`different face,
+changed identity,
+different hairstyle,
+changed body,
+wrong pants,
+wrong top,
+changed room,
+changed shelf items,
+changed garment prints,
+rearranged garments,
+extra garments,
+missing garments,
+wrong scale,
+floating,
+no contact shadow,
+cropped feet,
+extra fingers,
+distorted hand,
+glamour pose,
+plastic skin,
+cartoon,
+3d render,
+text,
+watermark`}
+];
+el('archRail').innerHTML = ARCH.map((a,i)=>`
+  <button class="${i===0?'on':''}" data-arch="${i}"><span class="n">${i+1}</span><span class="l">${a.k}</span></button>`).join('');
+function renderArch(i){
+  el('archBody').innerHTML = `
+    <div class="card">
+      <div class="eyebrow">Example · character reaching for first garment</div>
+      <h3>${i+1}. ${ARCH[i].k}</h3>
+      <pre class="prompt" id="archPre" style="margin-top:12px">${ARCH[i].body}</pre>
+      <button class="copy" style="margin-top:12px" data-copy="#archPre">Copy block</button>
+    </div>`;
+  document.querySelectorAll('#archRail button').forEach((b,j)=>b.classList.toggle('on', j===i));
+}
+document.querySelectorAll('#archRail button').forEach(b=>b.addEventListener('click',()=>renderArch(+b.dataset.arch)));
+renderArch(0);
+
+/* ==========================================================
+   SECTION 10 — COORDINATE EDITING
+   ========================================================== */
+function coordPrompt(x,y){
+  return `Edit only the object located around x:${x}%, y:${y}%.
+Remove it completely.
+Reconstruct the background using the surrounding wood/wall/material.
+Do not alter any neighboring object, shelf, garment, light, camera
+position, or texture outside the target area.`;
+}
+function setCoord(x,y){
+  el('coordMarker').style.left = x+'%';
+  el('coordMarker').style.top = y+'%';
+  el('coordRead').textContent = `x: ${x}%, y: ${y}%`;
+  el('coordPrompt').textContent = coordPrompt(x,y);
+}
+el('coordBox').addEventListener('click',e=>{
+  const r = e.currentTarget.getBoundingClientRect();
+  setCoord(((e.clientX-r.left)/r.width*100).toFixed(1), ((e.clientY-r.top)/r.height*100).toFixed(1));
+});
+setCoord('53.9','21.9');
+
+/* ==========================================================
+   SECTION 11 — CAMERA MODES
+   ========================================================== */
+const CAMS = [
+ {k:'Studio master',lens:'≈ 70–85mm',purpose:'Clean source-of-truth character or product reference.',
+  ch:['full body','front or 3/4','neutral background','even light','minimal distortion','approximately 70–85mm portrait lens feel','detailed skin / product texture']},
+ {k:'Handheld UGC',lens:'≈ 35–50mm',purpose:'Natural creator-style PAIGH content.',
+  ch:['eye-level','approximately 35–50mm feel','small framing imperfections','natural pose','shallow or moderate depth of field','warm room light','candid action'],
+  ex:['showing a garment','looking through wardrobe','holding up pants','reaching for an item']},
+ {k:'CCTV / security',lens:'≈ 18–24mm',purpose:'Observational, candid alternate view.',
+  ch:['mounted high in corner','looking down','wide field of view','approximately 18–24mm feel','mild wide-angle distortion','slight desaturation','faint cool tint','soft grain','subtle motion blur','small timestamp'],
+  note:'Example timestamp: 2026-07-21 14:32',
+  keep:['character identity','outfit','garment row','room','realistic lighting']},
+ {k:'Background plate',lens:'3/4 angle',purpose:'Reusable environment master.',
+  ch:['no character','clean floor space','stable geometry','useful 3/4 angle','all important room elements visible','designed for later character placement']}
+];
+el('camGrid').innerHTML = CAMS.map((c,i)=>`
+  <div class="card cam${i===0?' on':''}" data-cam="${i}">
+    <h3>${c.k}</h3>
+    <div class="lens">${c.lens}</div>
+  </div>`).join('');
+function renderCam(i){
+  const c = CAMS[i];
+  el('camBody').innerHTML = `
+    <div class="grid g2">
+      <div class="card">
+        <h4>Purpose</h4>
+        <p style="font-size:15px;margin:0 0 14px">${c.purpose}</p>
+        <h4>Characteristics</h4>
+        <ul class="tight">${c.ch.map(x=>`<li>${x}</li>`).join('')}</ul>
+      </div>
+      <div class="card">
+        ${c.ex?`<h4>Examples</h4><ul class="tight">${c.ex.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+        ${c.note?`<h4 style="margin-top:${c.ex?'14px':'0'}">Timestamp</h4><div class="pattern" style="font-size:13px">${c.note}</div>`:''}
+        ${c.keep?`<h4 style="margin-top:14px">The CCTV image must still preserve</h4><ul class="tight">${c.keep.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+        ${(!c.ex&&!c.note&&!c.keep)?`<h4>Notes</h4><p style="font-size:14.5px;color:var(--ink-soft);margin:0">This mode is a source of truth, not a delivery frame. Everything downstream inherits from it, so distortion, styling and crop are deliberately kept minimal.</p>`:''}
+      </div>
+    </div>`;
+  document.querySelectorAll('.cam').forEach((b,j)=>b.classList.toggle('on', j===i));
+}
+document.querySelectorAll('.cam').forEach(b=>b.addEventListener('click',()=>renderCam(+b.dataset.cam)));
+renderCam(0);
+
+/* ==========================================================
+   SECTION 12 — SCENE GRAPH
+   ========================================================== */
+const SCENES = [
+ {id:'S01',nm:'Establishing',d:'Character not yet interacting with products.',file:'SC_01_ESTABLISHING_UGC_V01',cam:'Handheld UGC',parent:'ENV_WARDROBE_BASE_MASTER'},
+ {id:'S02',nm:'Approach',d:'Character stands beside wardrobe.',file:'SC_02_APPROACH_UGC_V01',cam:'Handheld UGC',parent:'SC_01_ESTABLISHING_MASTER'},
+ {id:'S03',nm:'Reach',d:'Character reaches toward first garment.',file:'SC_02_REACH_FIRST_GARMENT_UGC_V02',cam:'Handheld UGC',parent:'SC_02_APPROACH_MASTER'},
+ {id:'S04',nm:'Remove',d:'Character takes first garment from rod.',file:'SC_04_REMOVE_GARMENT_UGC_V01',cam:'Handheld UGC',parent:'SC_03_REACH_MASTER'},
+ {id:'S05',nm:'Reveal',d:'Character holds it up.',file:'SC_03_HOLD_MUSTARD_PALAZZO_UGC_V03',cam:'Handheld UGC',parent:'SC_04_REMOVE_MASTER'},
+ {id:'S06',nm:'Product close UGC',d:'Closer product-focused frame.',file:'SC_06_PRODUCT_CLOSE_UGC_V01',cam:'Handheld UGC',parent:'SC_05_REVEAL_MASTER'},
+ {id:'S07',nm:'CCTV alt',d:'Same action from security camera.',file:'SC_04_REACH_CCTV_V01',cam:'CCTV / security',parent:'SC_05_REVEAL_MASTER'},
+ {id:'S08',nm:'Next product',d:'Character goes to the next product.',file:'SC_08_NEXT_PRODUCT_UGC_V01',cam:'Handheld UGC',parent:'SC_06_PRODUCT_CLOSE_MASTER'}
+];
+el('sceneRail').innerHTML = SCENES.map((s,i)=>`
+  <div class="scene${i===0?' on':''}" data-scene="${i}">
+    <div class="id">${s.id}</div><div class="nm">${s.nm}</div>
+  </div>`).join('');
+function renderScene(i){
+  const s = SCENES[i];
+  el('sceneBody').innerHTML = `
+    <div class="eyebrow">${s.id}</div>
+    <h3>${s.nm}</h3>
+    <p style="font-size:15px;margin:0 0 16px">${s.d}</p>
+    <dl class="kv">
+      <dt>Camera</dt><dd>${s.cam}</dd>
+      <dt>File</dt><dd><code class="inline">${s.file}</code></dd>
+      <dt>Parent</dt><dd><code class="inline">${s.parent}</code></dd>
+    </dl>`;
+  el('inheritLine').innerHTML = i===0
+    ? `<code>${s.parent}</code> → <code>${s.id}</code>`
+    : `<code>${SCENES[i-1].id} approved</code> → <code>${s.parent}</code> → <code>${s.id}</code>`;
+  document.querySelectorAll('.scene').forEach((b,j)=>b.classList.toggle('on', j===i));
+}
+document.querySelectorAll('.scene').forEach(b=>b.addEventListener('click',()=>renderScene(+b.dataset.scene)));
+renderScene(0);
+
+/* ==========================================================
+   SECTION 14 — QC CHECKLIST
+   ========================================================== */
+const QC = [
+ {g:'Character',items:['same identity','same apparent age','correct eye shape/color','correct hairline','correct hairstyle','correct skin tone','natural skin texture','correct body proportions','no unwanted beautification','hands believable','feet believable']},
+ {g:'Product',items:['correct product type','correct color','correct waistband','correct silhouette','correct leg shape','correct cuff or hem','correct pocket','correct print','correct fabric behavior','correct length','correct drape']},
+ {g:'Environment',items:['architecture unchanged','shelves unchanged','rod unchanged','floor unchanged','window unchanged','props unchanged','garment count unchanged','garment order unchanged','garment colors unchanged','garment prints unchanged','no duplicated props','no accidental new objects']},
+ {g:'Composition',items:['correct aspect ratio','correct character position','full body visible if required','feet not cropped','held product fully visible','garment row not blocked','no accidental overlap','scale believable']},
+ {g:'Lighting',items:['light direction matches','color temperature matches','highlights are on correct side','shadows are on correct side','floor contact shadow exists','character does not float','no harsh cutout edge','grain matches']},
+ {g:'Camera',items:['correct height','correct angle','correct lens style','perspective believable','CCTV distortion subtle','UGC not too polished','studio not distorted']},
+ {g:'Text',items:['timestamp correct','no random text','no watermark']}
+];
+const qcTotal = QC.reduce((a,g)=>a+g.items.length,0);
+el('qcTotal').textContent = qcTotal;
+el('qcGrid').innerHTML = QC.map((g,gi)=>`
+  <div class="card qc-group" data-group="${gi}">
+    <h4>${g.g} <em class="gcount">0/${g.items.length}</em></h4>
+    ${g.items.map((it,ii)=>`
+      <label class="qc-item"><input type="checkbox" data-g="${gi}" data-i="${ii}"><span>${it}</span></label>`).join('')}
+  </div>`).join('');
+function qcUpdate(){
+  const boxes = Array.from(document.querySelectorAll('#qcGrid input'));
+  const done = boxes.filter(b=>b.checked).length;
+  el('qcDone').textContent = done;
+  el('qcMeter').style.width = (done/qcTotal*100)+'%';
+  el('qcReady').classList.toggle('show', done===qcTotal);
+  document.querySelectorAll('.qc-group').forEach(gr=>{
+    const bs = Array.from(gr.querySelectorAll('input'));
+    gr.querySelector('.gcount').textContent = bs.filter(b=>b.checked).length+'/'+bs.length;
+  });
+  boxes.forEach(b=>b.closest('.qc-item').classList.toggle('done', b.checked));
+}
+el('qcGrid').addEventListener('change',qcUpdate);
+el('qcAll').addEventListener('click',()=>{document.querySelectorAll('#qcGrid input').forEach(b=>b.checked=true);qcUpdate();});
+el('qcReset').addEventListener('click',()=>{document.querySelectorAll('#qcGrid input').forEach(b=>b.checked=false);qcUpdate();});
+qcUpdate();
+
+/* ==========================================================
+   SECTION 15 — PROMPT BANK
+   ========================================================== */
+const BANK = [
+{t:'Full-body character master',use:'Create the canonical CHAR_..._FULLBODY_MASTER from face references.',
+p:`Generate a full-body photorealistic portrait of the exact same person from the supplied face reference images.
+
+LOCK IDENTITY:
+Preserve facial geometry, apparent age, eye shape and color, nose, lips, jaw, hairline, hairstyle, skin texture, complexion, body proportions, and natural asymmetry.
+
+Do not beautify, slim, glamorize, smooth, or reinterpret the person.
+
+OUTFIT:
+[INSERT EXACT OUTFIT OR PRODUCT]
+
+POSE:
+Full-length shot, head to feet, natural relaxed stance, weight slightly on one leg, arms loose at sides.
+
+Realistic average healthy body type.
+
+BACKGROUND:
+Plain warm beige seamless studio background.
+
+LIGHT:
+Soft even studio lighting, gentle natural shadows.
+
+CAMERA:
+Eye level, portrait lens feel, subtle grain, natural skin detail.
+
+NEGATIVE:
+different face, changed identity, wrong outfit, wrong product, plastic skin, unrealistic proportions, distorted hands, extra fingers, cropped feet, cluttered background, cartoon, 3D render, text, watermark`},
+
+{t:'Character into locked environment',use:'Composite the approved character into an approved environment plate.',
+p:`Place the exact person from Reference A into the exact environment from Reference B.
+
+LOCK CHARACTER:
+Preserve face, hair, body, outfit, and proportions from Reference A.
+
+LOCK ENVIRONMENT:
+Preserve architecture, shelves, rod, floor, window, props, hanging garments, garment order, garment colors, garment prints, and lighting from Reference B.
+
+POSITION:
+Place the person [LEFT / CENTER / RIGHT], performing [ACTION].
+
+Full body visible.
+
+LIGHT MATCH:
+Relight the person to match the environment.
+
+Main light comes from [DIRECTION].
+
+Add correct highlights, opposite-side soft shadow, and realistic floor contact shadow.
+
+BLENDING:
+Match grain, color temperature, sharpness, and depth of field.
+
+The person must look photographed inside the room rather than pasted into it.
+
+NEGATIVE:
+changed face, changed outfit, changed room, warped shelves, random garments, wrong scale, floating, pasted look, mismatched lighting, no contact shadow, cropped feet`},
+
+{t:'CCTV version',use:'Re-render an approved scene as a vertical 9:16 security-camera frame.',
+p:`Re-render the approved scene as a vertical 9:16 CCTV/security-camera image.
+
+LOCK:
+Same character, same outfit, same room, same props, same garments, same garment order, same light source.
+
+CAMERA:
+High corner camera looking downward.
+
+Wide-angle surveillance feel.
+
+Mild edge distortion.
+
+ACTION:
+The person is [ACTION], naturally glancing toward the camera, candid and mid-movement.
+
+LOOK:
+Subtle grain, slight desaturation, faint cool tint, mild motion softness.
+
+TIMESTAMP:
+Small white timestamp in top-left:
+[YYYY-MM-DD HH:MM]
+
+NEGATIVE:
+glamour pose, changed identity, changed room, extreme fisheye, distorted anatomy, incorrect timestamp, cartoon, 3D render, watermark`},
+
+{t:'Handheld UGC product reveal',use:'Creator-style frame where the character shows a garment to camera.',
+p:`Create an eye-level handheld UGC-style shot of the same character in the same locked PAIGH wardrobe environment.
+
+LOCK CHARACTER:
+Same exact face, hair, body, and base outfit.
+
+LOCK ROOM:
+Do not change architecture, shelves, props, rod, or hanging garments.
+
+HELD PRODUCT:
+Use the exact product from the supplied reference.
+
+Describe:
+- product type
+- waistband
+- leg shape
+- hem/cuff
+- pocket
+- fabric
+- color
+- print
+- length
+- drape
+
+ACTION:
+The character has just taken the garment from the rod and is showing it naturally to camera.
+
+Expression is warm, candid, and relaxed.
+
+CAMERA:
+Eye-level intimate handheld framing.
+
+35-50mm lens feel.
+
+Small natural framing imperfections.
+
+LIGHT:
+Match the wardrobe's warm window light.
+
+NEGATIVE:
+different face, wrong product, wrong color, wrong silhouette, changed room, glamour pose, plastic skin, distorted hands, extra fingers, cartoon, 3D render, text, watermark`},
+
+{t:'Held product without blocking rod',use:'Protect product-wall visibility while the character holds a garment.',
+p:`Keep the character, room, and hanging garments fully locked.
+
+Place the character camera-left near the window.
+
+Hold [PRODUCT] low and outward, physically separated from the garment rod.
+
+CRITICAL:
+The held product must NOT overlap or cover the rod.
+
+Every existing garment on the rod must remain visible.
+
+Do not add, remove, rearrange, or regenerate hanging garments.
+
+Full body visible.
+
+Held product and full garment row must both be readable.
+
+NEGATIVE:
+product covering rod, hidden garments, rearranged garments, missing garments, random clothes, cropped product, cropped feet`},
+
+{t:'Slide garments to right',use:'Environment edit — regroup the rod without redesigning the room.',
+p:`Edit the approved wardrobe image.
+
+LOCK EVERYTHING:
+Keep the room, shelves, window, rod, floor, shelf objects, lighting, garment count, garment order, garment colors, garment prints, and hangers unchanged.
+
+ONLY CHANGE:
+Slide all existing hanging garments tightly toward the RIGHT end of the rod.
+
+The hangers should sit very close together and nearly touch.
+
+Leave the LEFT side of the rod completely empty.
+
+Do not add, remove, redesign, or regenerate any garment.
+
+NEGATIVE:
+changed garments, changed prints, changed colors, added clothing, removed clothing, spread-out hangers, warped rod, changed room, changed light`},
+
+{t:'Character reaching for first garment',use:'The worked example — add the character to an edited wardrobe state.',
+p:`Add the exact PAIGH character into the approved wardrobe master.
+
+LOCK CHARACTER:
+Preserve face, hair, body, outfit, and proportions exactly.
+
+LOCK LOCATION:
+Keep wardrobe, garments, garment order, rod, shelves, props, window, floor, and lighting unchanged.
+
+ACTION:
+Place the character beside the empty section of the rod.
+
+She is naturally reaching toward the first garment in the grouped row.
+
+One hand is just about to grasp the hanger.
+
+The garment remains hanging.
+
+Pose is candid and mid-action.
+
+LIGHT:
+Match warm window light and create a realistic floor contact shadow.
+
+COMPOSITION:
+Full body visible.
+
+Do not block the garment row.
+
+NEGATIVE:
+already holding garment, changed clothes, changed room, hidden garment row, wrong scale, floating, cropped feet, extra fingers`},
+
+{t:'Remove character / clean environment plate',use:'Recover a reusable empty plate from a scene that already has a character in it.',
+p:`Remove the person from the approved image.
+
+Reconstruct the exact background behind them using the existing room geometry, floor, shelves, wall, and lighting.
+
+LOCK:
+Do not change shelves, rod, garments, floor, props, window, lighting, or camera.
+
+The result should look like the exact same photograph taken before the person entered.
+
+NEGATIVE:
+ghosting, leftover limbs, warped floor, warped shelves, missing garments, changed props, new objects, altered light`},
+
+{t:'Delete object by coordinates',use:'Bounded removal of a prop, artifact, or leftover hanger.',
+p:`Edit only the area around:
+x: [X]%
+y: [Y]%
+
+Remove:
+[OBJECT]
+
+Reconstruct the background naturally using the surrounding material.
+
+Do not alter anything outside the target area.
+
+NEGATIVE:
+changes outside target area, blurred patch, repeated texture, warped nearby objects, altered light`},
+
+{t:'Product swap only',use:'Change the garment without touching character, pose, room, or light.',
+p:`Replace ONLY the current product at [LOCATION] with the exact supplied PAIGH product.
+
+LOCK:
+Same character, same pose, same hands, same room, same camera, same light, same surrounding garments.
+
+MATCH:
+Type:
+Color:
+Print:
+Waistband:
+Leg shape:
+Hem/cuff:
+Pocket:
+Fabric:
+Drape:
+Length:
+
+Do not reinterpret the product.
+
+NEGATIVE:
+wrong category, wrong print, wrong color, wrong silhouette, changed character, changed room, extra garment`},
+
+{t:'Empty 3/4 background plate',use:'Generate the reusable ENV_..._MASTER with standing space for later compositing.',
+p:`Generate the same approved PAIGH environment with no character.
+
+CAMERA:
+Three-quarter angle from [SIDE].
+
+Slightly wider if needed.
+
+LOCK:
+Preserve architecture, shelf items, garments, garment order, garment colors, lighting direction, floor, rod, and materials.
+
+PURPOSE:
+Create a clean reusable environment plate with enough open standing space for later character compositing.
+
+NEGATIVE:
+character, missing props, new props, rearranged garments, changed lighting, distorted shelves`},
+
+{t:'Multi-reference composite',use:'Combine character + environment + product with strict reference ownership.',
+p:`Combine the supplied references into one photorealistic PAIGH image.
+
+REFERENCE A - CHARACTER:
+Use only for identity, hair, body, and base outfit.
+
+REFERENCE B - ENVIRONMENT:
+Use only for room, architecture, props, garment row, camera context, and lighting.
+
+REFERENCE C - PRODUCT:
+Use only for the held or worn product.
+
+Do not blend responsibilities between references.
+
+COMPOSITION:
+[INSERT EXACT PLACEMENT AND ACTION]
+
+LIGHT:
+Character and product inherit the environment's light direction, color temperature, shadow softness, grain, and sharpness.
+
+CRITICAL:
+[INSERT WHAT MUST REMAIN VISIBLE]
+
+NEGATIVE:
+reference mixing errors, changed face, changed room, altered product, duplicated garments, pasted look, wrong scale, mismatched light`},
+
+{t:'Reframe scene to 9:16',use:'Aspect-ratio change only — no redesign.',
+p:`Reframe the approved image to vertical 9:16.
+
+Do not redesign or regenerate the scene.
+
+Preserve:
+- character
+- identity
+- room
+- garments
+- props
+- lighting
+- action
+
+Keep:
+- full body visible
+- important product visible
+- important room context visible
+- feet uncropped
+
+NEGATIVE:
+changed character, changed room, altered garments, new objects, stretched anatomy, cropped feet`},
+
+{t:'Identity fidelity booster',use:'Append when identity drift is the main risk in a generation.',
+p:`IDENTITY FIDELITY IS THE HIGHEST PRIORITY.
+
+The supplied character references are the only source of truth.
+
+Preserve:
+facial geometry,
+apparent age,
+eye shape and color,
+nose,
+lips,
+jaw,
+hairline,
+hair style,
+skin texture,
+complexion,
+body proportions,
+natural asymmetry.
+
+Do not beautify, average, smooth, slim, age-shift, glamorize, or redesign the person.`},
+
+{t:'Product fidelity booster',use:'Append when garment construction is the main risk.',
+p:`PRODUCT FIDELITY IS MORE IMPORTANT THAN STYLIZATION.
+
+Treat the supplied PAIGH product reference as construction truth rather than inspiration.
+
+Preserve:
+- exact waistband height
+- gather density
+- leg width or taper
+- ankle construction
+- pocket placement
+- fabric weight
+- color family
+- print
+- overall length
+- drape
+
+Do not substitute a similar fashion item.`},
+
+{t:'Environment fidelity booster',use:'Append when the room must survive an edit untouched.',
+p:`ENVIRONMENT FIDELITY IS STRICT.
+
+Treat the supplied PAIGH room image as a locked photographic plate.
+
+Do not:
+- redesign shelves
+- move unrelated props
+- change garment count
+- change garment order
+- alter garment prints
+- resize the rod
+- modify the window
+- replace the floor
+- invent decor
+- change the light direction
+
+Only the explicitly requested change is allowed.`}
+];
+
+let bankSel = 0;
+function renderBankList(q){
+  const term = (q||'').trim().toLowerCase();
+  const rows = BANK.map((b,i)=>({b,i}))
+    .filter(({b})=> !term || b.t.toLowerCase().includes(term) || b.use.toLowerCase().includes(term) || b.p.toLowerCase().includes(term));
+  el('bankList').innerHTML = rows.length
+    ? rows.map(({b,i})=>`<button data-bank="${i}" class="${i===bankSel?'on':''}">
+        <span class="n">${String(i+1).padStart(2,'0')}</span><span class="t">${b.t}</span></button>`).join('')
+    : '<div class="empty">No template matches that search.</div>';
+  el('bankList').querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click',()=>{bankSel=+b.dataset.bank;renderBankList(el('bankSearch').value);renderBankView();});
+  });
+}
+function renderBankView(){
+  const b = BANK[bankSel];
+  el('bankView').innerHTML = `
+    <div class="card">
+      <div class="eyebrow">Template ${String(bankSel+1).padStart(2,'0')} of 16</div>
+      <h3>${b.t}<button class="copy" data-copy="#bankPre" style="margin-left:auto">Copy prompt</button></h3>
+      <p class="use">${b.use}</p>
+      <pre class="prompt" id="bankPre">${b.p.replace(/</g,'&lt;')}</pre>
+    </div>`;
+}
+el('bankSearch').addEventListener('input',e=>renderBankList(e.target.value));
+renderBankList('');
+renderBankView();
+
+/* ==========================================================
+   SECTION 16 — IMPROVEMENTS
+   ========================================================== */
+const IMP = [
+ {t:'Create a reference pack before production',p:'Before making scenes, collect:',l:['3–5 face views','full-body master','each product front view','product close-up if construction is important','empty environment plate','approved garment display state']},
+ {t:'Use reference ownership',p:'Character controls identity. Product controls garment. Environment controls room.'},
+ {t:'Reduce each generation to one action',bad:'“Put her in the wardrobe, move the garments, make it CCTV, change the pants, and make her reach.”',good:'Generate the wardrobe state first. Approve it.\nThen add the character. Approve it.\nThen create CCTV. Approve it.'},
+ {t:'Use state-based scene production',p:'Think S01 · S02 · S03 · S04 — instead of unrelated prompts.'},
+ {t:'Do local edits instead of full re-renders',p:'Once 90% is correct, edit the 10% that is wrong.'},
+ {t:'Formally promote masters',p:'Every approved image gets: _MASTER'},
+ {t:'Use a QC gate before continuing',p:'Never build the next scene from an image containing known identity, product, or environment drift.'},
+ {t:'Keep negative prompts relevant',p:'Do not use massive universal negative prompts. Use only failure modes relevant to the current task.'},
+ {t:'Separate product visibility from character position',p:'When a product wall or rail is important: first decide what must remain visible, then place the character around it.'},
+ {t:'Create empty plates for important locations',p:'An empty wardrobe plate is more reusable than a scene with a character baked into it.'},
+ {t:'Use exact product construction language',p:'Especially for PAIGH:',tags:['harem','palazzo','smocked waistband','cuffed ankle','open hem','print','drape']},
+ {t:'Track the parent image',p:'For every generated image, store:',l:['parent master','references used','requested change','version','approval state']}
+];
+el('impList').innerHTML = IMP.map((r,i)=>`
+  <div class="row">
+    <div class="num">${String(i+1).padStart(2,'0')}</div>
+    <div style="flex:1">
+      <h3>${r.t}</h3>
+      ${r.p?`<p>${r.p}</p>`:''}
+      ${r.l?'<ul class="tight">'+r.l.map(x=>`<li>${x}</li>`).join('')+'</ul>':''}
+      ${r.tags?`<div style="margin-top:8px">${r.tags.map(t=>`<span class="tag sun">${t}</span>`).join('')}</div>`:''}
+      ${r.bad?`<div class="badcase"><b>Bad</b> — ${r.bad}</div>`:''}
+      ${r.good?`<div class="goodcase"><b>Better</b> — ${r.good.replace(/\n/g,'<br>')}</div>`:''}
+    </div>
+  </div>`).join('');
+
+/* ==========================================================
+   COPY BUTTONS (delegated)
+   ========================================================== */
+document.addEventListener('click',e=>{
+  const btn = e.target.closest('[data-copy]');
+  if(!btn) return;
+  const src = document.querySelector(btn.dataset.copy);
+  if(!src) return;
+  const text = src.textContent;
+  const done = ()=>{const o=btn.textContent;btn.textContent='Copied ✓';setTimeout(()=>btn.textContent=o,1400);};
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(done).catch(()=>fallback(text,done));
+  } else fallback(text,done);
+});
+function fallback(text,done){
+  const ta=document.createElement('textarea');
+  ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{document.execCommand('copy');done();}catch(_){}
+  document.body.removeChild(ta);
+}
+
+go(0);
+</script>
+</body>
+</html>
